@@ -1,0 +1,72 @@
+name: HizliTV APK
+
+on:
+  push:
+  workflow_dispatch:
+
+# ====== LISTE ADRESLERI: sadece buraya yaz, Java dosyasina dokunma ======
+env:
+  TV_URL: "https://antensiztv.com.tr/turktv.m3u"
+  FILM_URL: "https://raw.githubusercontent.com/GitLatte/patr0n/refs/heads/site/lists/power-sinema.m3u"
+# =======================================================================
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: Zip dosyasini ac
+        run: |
+          zip_file=$(ls *.zip | head -n 1)
+          echo "Zip: $zip_file"
+          mkdir -p src
+          unzip -q "$zip_file" -d src
+          proj=$(dirname "$(find src -maxdepth 3 -name settings.gradle | head -n 1)")
+          echo "Proje: $proj"
+          echo "PROJ=$proj" >> "$GITHUB_ENV"
+
+      - name: Liste adreslerini koda yaz
+        run: |
+          python3 - <<'PY'
+          import os, re
+          p = os.path.join(os.environ["PROJ"], "app/src/main/java/tr/hizli/tv/HomeActivity.java")
+          s = open(p, encoding="utf-8").read()
+          for name in ("TV_URL", "FILM_URL"):
+              url = os.environ[name].strip()
+              pat = r'(static final String %s = ")[^"]*(")' % name
+              s, n = re.subn(pat, lambda m: m.group(1) + url + m.group(2), s)
+              assert n == 1, name + " bulunamadi"
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          grep -n "TV_URL\|FILM_URL" "$PROJ/app/src/main/java/tr/hizli/tv/HomeActivity.java" | head -2
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK derle
+        working-directory: ${{ env.PROJ }}
+        run: |
+          gradle assembleDebug --stacktrace
+          mkdir -p ../../dist
+          cp app/build/outputs/apk/debug/*.apk ../../dist/HizliTV.apk
+
+      - name: APK yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: HizliTV-APK
+          path: dist/*.apk
+          retention-days: 30
+          if-no-files-found: error
