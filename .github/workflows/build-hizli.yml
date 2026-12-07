@@ -7,7 +7,7 @@ on:
 # ====== LISTE ADRESLERI: sadece buraya yaz, Java dosyasina dokunma ======
 env:
   TV_URL: "https://antensiztv.com.tr/turktv.m3u"
-  FILM_URL: "https://raw.githubusercontent.com/GitLatte/patr0n/refs/heads/site/lists/power-sinema.m3u"
+  FILM_URL: "https://example.com/film.m3u"
 # =======================================================================
 
 jobs:
@@ -50,6 +50,8 @@ jobs:
 
       - name: Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
