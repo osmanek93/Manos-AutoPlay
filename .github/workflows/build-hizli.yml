@@ -7,7 +7,7 @@ on:
 # ====== LISTE ADRESLERI: sadece buraya yaz, Java dosyasina dokunma ======
 env:
   TV_URL: "https://antensiztv.com.tr/turktv.m3u"
-  FILM_URL: "https://raw.githubusercontent.com/GitLatte/patr0n/refs/heads/site/lists/power-sinema.m3u"
+  FILM_URL: "https://example.com/film.m3u"
 # =======================================================================
 
 jobs:
@@ -61,7 +61,12 @@ jobs:
       - name: APK derle
         working-directory: ${{ env.PROJ }}
         run: |
-          gradle assembleDebug --stacktrace
+          set -o pipefail
+          gradle assembleDebug --console=plain 2>&1 | tee build.log || {
+            echo "=============== HATA OZETI ==============="
+            grep -n -B2 -A10 "What went wrong\|error:\|^e: " build.log | head -120
+            exit 1
+          }
           mkdir -p ../../dist
           cp app/build/outputs/apk/debug/*.apk ../../dist/HizliTV.apk
 
